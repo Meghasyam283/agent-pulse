@@ -77,6 +77,8 @@
 			<groupId>io.zonky.test</groupId>
 			<artifactId>embedded-postgres</artifactId>
 			<version>2.1.0</version>
+			<!-- dev/test only: on the classpath for spring-boot:run and tests, excluded from the packaged jar -->
+			<optional>true</optional>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -127,6 +129,41 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<!-- Exclusions live in the repackage execution ONLY: plugin-level config would also strip the
+				     embedded database from the classpath of `spring-boot:run` (dev profile). -->
+				<executions>
+				<execution>
+				<id>repackage</id>
+				<configuration>
+					<excludes>
+						<exclude>
+							<groupId>io.zonky.test</groupId>
+							<artifactId>embedded-postgres</artifactId>
+						</exclude>
+						<exclude>
+							<groupId>io.zonky.test.postgres</groupId>
+							<artifactId>embedded-postgres-binaries-windows-amd64</artifactId>
+						</exclude>
+						<exclude>
+							<groupId>io.zonky.test.postgres</groupId>
+							<artifactId>embedded-postgres-binaries-darwin-amd64</artifactId>
+						</exclude>
+						<exclude>
+							<groupId>io.zonky.test.postgres</groupId>
+							<artifactId>embedded-postgres-binaries-linux-amd64</artifactId>
+						</exclude>
+						<exclude>
+							<groupId>io.zonky.test.postgres</groupId>
+							<artifactId>embedded-postgres-binaries-linux-amd64-alpine</artifactId>
+						</exclude>
+						<exclude>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+						</exclude>
+					</excludes>
+				</configuration>
+				</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>

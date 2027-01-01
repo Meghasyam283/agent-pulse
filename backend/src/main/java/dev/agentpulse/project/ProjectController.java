@@ -4,6 +4,7 @@ import static dev.agentpulse.security.CurrentUser.id;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.http.HttpStatus;
@@ -12,9 +13,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 public class ProjectController {
-    record CreateProject(@NotBlank String name, String environment) {}
-    record CreateAgent(@NotBlank String name, String framework, String model, Map<String, Object> config) {}
-    record CreateKey(@NotBlank String name) {}
+    record CreateProject(@NotBlank @Size(max = 120) String name, @Size(max = 30) String environment) {}
+    record CreateAgent(@NotBlank @Size(max = 120) String name, @Size(max = 60) String framework, @Size(max = 80) String model, Map<String, Object> config) {}
+    record CreateKey(@NotBlank @Size(max = 120) String name) {}
+    record UpdateAgent(@Size(min = 1, max = 120) String name, @Size(max = 60) String framework, @Size(max = 80) String model, Map<String, Object> config) {}
     record ProjectDto(UUID id, String name, String environment, Instant createdAt) {
         static ProjectDto of(Project p) { return new ProjectDto(p.getId(), p.getName(), p.getEnvironment(), p.getCreatedAt()); }
     }
@@ -56,6 +58,14 @@ public class ProjectController {
 
     @GetMapping("/agents/{id}")
     AgentDto agent(@PathVariable UUID id) { return AgentDto.of(service.requireAgent(id, id())); }
+
+    @PatchMapping("/agents/{id}")
+    AgentDto updateAgent(@PathVariable UUID id, @Valid @RequestBody UpdateAgent r) {
+        return AgentDto.of(service.updateAgent(id(), id, r.name(), r.framework(), r.model(), r.config()));
+    }
+
+    @DeleteMapping("/projects/{projectId}/api-keys/{keyId}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void revokeKey(@PathVariable UUID projectId, @PathVariable UUID keyId) { service.revokeApiKey(id(), projectId, keyId); }
 
     @PostMapping("/projects/{id}/api-keys") @ResponseStatus(HttpStatus.CREATED)
     ApiKeyDto createKey(@PathVariable UUID id, @Valid @RequestBody CreateKey r) {

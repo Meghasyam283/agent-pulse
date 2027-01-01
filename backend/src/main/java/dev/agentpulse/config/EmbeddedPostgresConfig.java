@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -13,6 +14,7 @@ import org.springframework.context.annotation.Profile;
 /** Runs a real PostgreSQL binary in-process so the app works without Docker (profile "dev" / tests). */
 @Configuration
 @Profile({"dev", "test"})
+@ConditionalOnClass(name = "io.zonky.test.db.postgres.embedded.EmbeddedPostgres")
 public class EmbeddedPostgresConfig {
 
     @Bean(destroyMethod = "close")
