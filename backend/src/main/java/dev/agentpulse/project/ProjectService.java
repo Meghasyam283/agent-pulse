@@ -56,6 +56,23 @@ public class ProjectService {
         return Map.entry(keys.save(k), raw);
     }
 
+    @Transactional
+    public void revokeApiKey(UUID owner, UUID projectId, UUID keyId) {
+        requireProject(projectId, owner);
+        ApiKey k = keys.findByIdAndProjectId(keyId, projectId).orElseThrow(() -> ApiException.notFound("API key"));
+        k.setRevoked(true);
+    }
+
+    @Transactional
+    public Agent updateAgent(UUID owner, UUID agentId, String name, String framework, String model, Map<String, Object> config) {
+        Agent a = requireAgent(agentId, owner);
+        if (name != null) a.setName(name);
+        if (framework != null) a.setFramework(framework);
+        if (model != null) a.setModel(model);
+        if (config != null) a.setConfig(config);
+        return a;
+    }
+
     public static String hash(String raw) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));

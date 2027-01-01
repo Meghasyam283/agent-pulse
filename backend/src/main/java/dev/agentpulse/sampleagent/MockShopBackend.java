@@ -1,6 +1,7 @@
 package dev.agentpulse.sampleagent;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.stereotype.Component;
 
 /** Fake order/refund/ticket system the sample agent's tools talk to. Deterministic seed data. */
@@ -22,13 +23,13 @@ public class MockShopBackend {
             "A1002", new Refund("A1002", "PENDING", "79.00"),
             "A1003", new Refund("A1003", "COMPLETED", "199.00"));
 
-    private int ticketSeq = 1000;
+    private final AtomicInteger ticketSeq = new AtomicInteger(1000);
 
     public Optional<Order> getOrderDetails(String orderId) { return Optional.ofNullable(orders.get(orderId)); }
 
     public Optional<Refund> getRefundStatus(String orderId) { return Optional.ofNullable(refunds.get(orderId)); }
 
-    public synchronized String createSupportTicket(String issue) { return "T" + (++ticketSeq); }
+    public String createSupportTicket(String issue) { return "T" + ticketSeq.incrementAndGet(); }
 
     public boolean sendCustomerNotification(String message) { return true; }
 }

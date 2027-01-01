@@ -5,6 +5,7 @@ import static dev.agentpulse.security.CurrentUser.id;
 import dev.agentpulse.project.Agent;
 import dev.agentpulse.project.ProjectService;
 import dev.agentpulse.trace.Trace;
+import dev.agentpulse.trace.TraceDtos.TraceDto;
 import dev.agentpulse.trace.TraceService;
 import dev.agentpulse.trace.TraceService.TraceIn;
 import jakarta.validation.Valid;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/sample-agent")
 public class SampleAgentController {
     record RunRequest(@NotNull UUID agentId, @NotBlank String message, Set<Bug> bugs) {}
-    record RunResponse(String response, List<String> toolCalls, Trace trace) {}
+    record RunResponse(String response, List<String> toolCalls, TraceDto trace) {}
 
     private final SupportAgent agent;
     private final ProjectService projects;
@@ -36,7 +37,7 @@ public class SampleAgentController {
                 a.getId(), "sample-" + UUID.randomUUID(), run.error() ? "ERROR" : "SUCCESS",
                 r.message(), run.response(), SupportAgent.MODEL, run.durationMs(),
                 run.inputTokens(), run.outputTokens(), null, run.spans())).trace();
-        return new RunResponse(run.response(), run.toolNames(), t);
+        return new RunResponse(run.response(), run.toolNames(), TraceDto.of(t));
     }
 
     @GetMapping("/bugs")

@@ -62,6 +62,31 @@ The evaluation engine (next milestone) is built to detect each of these.
 
 ## Security notes
 
-- Tenant isolation: every query is scoped to the owning user's projects; cross-user access returns 404.
+- Tenant isolation: every query is scoped to the owning user's projects; cross-user access returns 404 (tested, including API keys and agent updates).
 - API keys are hashed; trace payloads are scrubbed of secrets/emails before storage.
-- Set `JWT_SECRET` in any real deployment (the default is a placeholder).
+- `JWT_SECRET` (>= 32 bytes) is **required** outside the `dev`/`test` profiles: the app refuses to start with the placeholder.
+- Login is timing-uniform for unknown emails; passwords over bcrypt's 72-byte limit are rejected, not truncated.
+- Ingestion is API-key only (dashboard JWTs are not accepted there), body-size capped (2 MB, 500 spans), and
+  idempotent per `(agentId, traceId)` even under concurrent retries. Clients cannot attach traces to evaluation runs.
+- Redaction masks sensitive keys (`password`, `access_token`, `apiKey`, ...), bearer/`sk-` secrets, emails and
+  Luhn-valid card numbers, and truncates pathologically deep payloads. Harmless fields like `inputTokens` are kept.
+- Errors are always JSON; unexpected exceptions return a generic 500 (details only in server logs).
+
+## Packaging
+
+`./mvnw package` produces a ~59 MB jar. The embedded PostgreSQL used by the `dev` profile and tests is excluded from it
+(it would add ~80 MB of binaries for every OS). Embedded Postgres is v14; docker-compose uses v16 - the schema uses only
+features common to both.
+
+## API summary (Day 1)
+
+| Method | Path | Auth |
+|---|---|---|
+| POST | `/api/v1/auth/register`, `/auth/login` | none |
+| GET | `/api/v1/users/me` | JWT |
+| POST/GET | `/api/v1/projects`, `/projects/{id}` | JWT |
+| POST/GET | `/api/v1/projects/{id}/agents`, GET/PATCH `/api/v1/agents/{id}` | JWT |
+| POST/GET | `/api/v1/projects/{id}/api-keys`, DELETE `.../api-keys/{keyId}` (revoke) | JWT |
+| POST | `/api/v1/ingest/traces` | API key |
+| GET | `/api/v1/traces?agentId&status&page&size`, `/traces/{id}` | JWT |
+| POST/GET | `/api/v1/sample-agent/run`, `/sample-agent/bugs` | JWT |
