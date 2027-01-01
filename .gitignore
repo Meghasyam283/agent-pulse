@@ -1,0 +1,11 @@
+# build / deps
+target/
+node_modules/
+dist/
+.angular/
+# local
+.embedded-pg/
+.env
+*.log
+.idea/
+.vscode/
